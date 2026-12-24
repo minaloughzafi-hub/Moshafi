@@ -146,6 +146,14 @@ const EXTRA_FONTS = [
   { id: "amiri-quran", name: "الأميري قرآن", url: FS + "amiri-quran@5/files/amiri-quran-arabic-400-normal.woff2" },
   { id: "scheherazade", name: "شهرزاد الجديد", url: FS + "scheherazade-new@5/files/scheherazade-new-arabic-400-normal.woff2" },
   { id: "noto-naskh", name: "نوتو نسخ", url: FS + "noto-naskh-arabic@5/files/noto-naskh-arabic-arabic-400-normal.woff2" },
+  // خطوط مغربية ومغاربية
+  { id: "harmattan", name: "حرمان — خط مغربي برواية ورش المبسطة (SIL)", url: FS + "harmattan@5/files/harmattan-arabic-400-normal.woff2" },
+  { id: "markazi", name: "مركزي — نسخ مغربي حديث (Markazi Text)", url: FS + "markazi-text@5/files/markazi-text-arabic-400-normal.woff2", url2: FS + "markazi-text@5/files/markazi-text-arabic-wght-normal.woff2" },
+  { id: "lateef", name: "لطيف (Lateef)", url: FS + "lateef@5/files/lateef-arabic-400-normal.woff2" },
+  { id: "amiri", name: "أميري (Amiri)", url: FS + "amiri@5/files/amiri-arabic-400-normal.woff2" },
+  { id: "aref-ruqaa", name: "رقعة عارف (Aref Ruqaa)", url: FS + "aref-ruqaa@5/files/aref-ruqaa-arabic-400-normal.woff2" },
+  { id: "rakkas", name: "ركّاس (Rakkas)", url: FS + "rakkas@5/files/rakkas-arabic-400-normal.woff2" },
+  { id: "reem-kufi", name: "ريم كوفي (Reem Kufi)", url: FS + "reem-kufi@5/files/reem-kufi-arabic-400-normal.woff2", url2: FS + "reem-kufi@5/files/reem-kufi-arabic-wght-normal.woff2" },
 ];
 
 async function buildFonts() {
@@ -153,8 +161,11 @@ async function buildFonts() {
   fs.writeFileSync(path.join(WWW, "fonts", "warsh.woff2"), await loadFont());
   for (const f of EXTRA_FONTS) {
     try {
-      const buf = await get(f.url, true);
-      if (buf.length < 5000) throw new Error("file too small");
+      let buf = null;
+      for (const u of [f.url, f.url2].filter(Boolean)) {
+        try { buf = await get(u, true); break; } catch (e) { log("try next mirror for", f.id); }
+      }
+      if (!buf || buf.length < 5000) throw new Error("file too small");
       const file = f.id + ".woff2";
       fs.writeFileSync(path.join(WWW, "fonts", file), buf);
       list.push({ id: f.id, name: f.name, file });
