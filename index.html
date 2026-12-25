@@ -75,6 +75,8 @@ main{max-width:720px;margin:0 auto;padding:14px 14px 40px}
 .bsm{font-family:var(--quran);font-size:calc(var(--fs) + 2px);text-align:center;padding:8px 0 10px;line-height:2}
 .ayat{font-family:var(--quran);font-size:var(--fs);line-height:2.25;text-align:justify;text-justify:inter-word;
   background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+:root.mg .wf{font-family:Warsh}
+:root[data-theme=dark] .ayat,:root[data-theme=dark] .bsm{color:#fff}
 .v{border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone;scroll-margin-top:calc(var(--hh) + env(safe-area-inset-top) + 10px)}
 .v.sel{background:var(--sel)}
 .v.bm{text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:.55em}
@@ -215,9 +217,13 @@ async function loadFonts() {
   FONTS.push({ id: "system", name: "خط الجهاز", family: "" });
   applyFont();
 }
+// علامات لا توجد في الخطين المغربيين: تُكتب الكلمة التي تحويها كاملة بخط المجمع حتى لا تنكسر الحروف
+const NOGLYPH = /[\u06D2\u06D6\u06DE\u06DF\u06E5-\u06EA]/;
+const qt = (t) => t.split(/([ \u00a0]+)/).map((w) => NOGLYPH.test(w) ? `<span class="wf">${esc(w)}</span>` : esc(w)).join("");
 function applyFont() {
   const f = FONTS.find((x) => x.id === store.get("font", "warsh")) || FONTS[0];
   document.documentElement.style.setProperty("--quran", stackOf(f));
+  document.documentElement.classList.toggle("mg", f.id.startsWith("x-local-"));
 }
 /* ---------- لوحات الألوان ---------- */
 const PALETTES = {
@@ -428,9 +434,9 @@ function surah(n, a) {
   const pill = (v) => ke && ke[0] === n && ke[1] === v.a ? `<span class="rb h" data-act="khdone">نهاية ورد اليوم · اضغط للإنهاء</span>` : "";
   let h = `<div class="head"><h2>سورة ${S.name}</h2></div>`;
   const embedded = S.ayat[0] && plain(S.ayat[0].t).startsWith("بسم الله الرحمن الرحيم");
-  if (n !== 1 && n !== 9 && !embedded) h += `<div class="bsm">${esc(BASMALA)}</div>`;
+  if (n !== 1 && n !== 9 && !embedded) h += `<div class="bsm">${qt(BASMALA)}</div>`;
   h += `<div class="ayat">` + S.ayat.map((v) =>
-    `<span class="v${bms.has(v.a) ? " bm" : ""}" id="v${v.a}" data-a="${v.a}">${esc(v.t)}<span class="n">${AR(v.a)}</span>${pill(v)}</span> `).join("") + `</div>`;
+    `<span class="v${bms.has(v.a) ? " bm" : ""}" id="v${v.a}" data-a="${v.a}">${qt(v.t)}<span class="n">${AR(v.a)}</span>${pill(v)}</span> `).join("") + `</div>`;
   h += `<div class="nav"><button data-go="${n + 1}" ${n === 114 ? "disabled" : ""}>السورة التالية</button><button data-go="${n - 1}" ${n === 1 ? "disabled" : ""}>السورة السابقة</button></div>`;
   $("#view").innerHTML = h;
   window.scrollTo(0, 0);
