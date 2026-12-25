@@ -161,24 +161,32 @@ const EXTRA_FONTS = [
 //   Almaghribi-Warsh-Quran.otf -> مؤسسة محمد السادس لنشر المصحف الشريف
 const EXTRA_DIR = path.join(ROOT, "fonts-extra");
 function localExtraFonts() {
-  if (!fs.existsSync(EXTRA_DIR)) return [];
   const known = [
     [/aalmaghribi/i, "AALMAGHRIBI — المصحف المحمدي الرقمي (خط مغربي)"],
-    [/(almaghribi|warsh-quran)/i, "المغربي ورش قرآن — مؤسسة محمد السادس (خط مغربي)"],
+    [/(almaghribi|warsh[-_ ]?quran)/i, "Almaghribi Warsh Quran — المغربي ورش (خط مغربي)"],
   ];
-  return fs.readdirSync(EXTRA_DIR).filter((f) => /\.(woff2|ttf|otf)$/i.test(f)).map((f) => {
-    const hit = known.find(([re]) => re.test(f));
-    return { file: f, name: hit ? hit[1] : f.replace(/\.[^.]+$/, "") };
-  });
+  const out = [];
+  // fonts-extra/ takes any font; next to this script only the Maghribi fonts
+  for (const [dir, onlyKnown] of [[EXTRA_DIR, false], [ROOT, true]]) {
+    if (!fs.existsSync(dir)) continue;
+    for (const f of fs.readdirSync(dir)) {
+      if (!/\.(woff2|ttf|otf)$/i.test(f) || /^custom-font\./i.test(f)) continue;
+      const hit = known.find(([re]) => re.test(f));
+      if (onlyKnown && !hit) continue;
+      out.push({ src: path.join(dir, f), ext: path.extname(f).toLowerCase(), name: hit ? hit[1] : f.replace(/\.[^.]+$/, "") });
+    }
+  }
+  return out;
 }
 
 async function buildFonts() {
   const list = [{ id: "warsh", name: "KFGQPC Warsh — المغربي، مجمع الملك فهد (الافتراضي)", file: "warsh.woff2" }];
   fs.writeFileSync(path.join(WWW, "fonts", "warsh.woff2"), await loadFont());
-  for (const lf of localExtraFonts()) {
-    fs.copyFileSync(path.join(EXTRA_DIR, lf.file), path.join(WWW, "fonts", lf.file));
-    list.push({ id: "x-" + lf.file.toLowerCase().replace(/\.[^.]+$/, "").replace(/[^a-z0-9]+/g, "-"), name: lf.name, file: lf.file });
-  }
+  localExtraFonts().forEach((lf, i) => {
+    const file = "local-" + (i + 1) + lf.ext; // safe name: no spaces or Arabic letters
+    fs.copyFileSync(lf.src, path.join(WWW, "fonts", file));
+    list.push({ id: "x-local-" + (i + 1), name: lf.name, file });
+  });
   for (const f of EXTRA_FONTS) {
     try {
       let buf = null;
