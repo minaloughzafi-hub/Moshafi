@@ -146,8 +146,7 @@ const EXTRA_FONTS = [
   { id: "amiri-quran", name: "الأميري قرآن", url: FS + "amiri-quran@5/files/amiri-quran-arabic-400-normal.woff2" },
   { id: "scheherazade", name: "شهرزاد الجديد", url: FS + "scheherazade-new@5/files/scheherazade-new-arabic-400-normal.woff2" },
   { id: "noto-naskh", name: "نوتو نسخ", url: FS + "noto-naskh-arabic@5/files/noto-naskh-arabic-arabic-400-normal.woff2" },
-  // خطوط مغربية ومغاربية
-  { id: "harmattan", name: "حرمان — خط مغربي برواية ورش المبسطة (SIL)", url: FS + "harmattan@5/files/harmattan-arabic-400-normal.woff2" },
+  { id: "harmattan", name: "حرمان — مغربي برواية ورش المبسطة (SIL)", url: FS + "harmattan@5/files/harmattan-arabic-400-normal.woff2" },
   { id: "markazi", name: "مركزي — نسخ مغربي حديث (Markazi Text)", url: FS + "markazi-text@5/files/markazi-text-arabic-400-normal.woff2", url2: FS + "markazi-text@5/files/markazi-text-arabic-wght-normal.woff2" },
   { id: "lateef", name: "لطيف (Lateef)", url: FS + "lateef@5/files/lateef-arabic-400-normal.woff2" },
   { id: "amiri", name: "أميري (Amiri)", url: FS + "amiri@5/files/amiri-arabic-400-normal.woff2" },
@@ -156,9 +155,30 @@ const EXTRA_FONTS = [
   { id: "reem-kufi", name: "ريم كوفي (Reem Kufi)", url: FS + "reem-kufi@5/files/reem-kufi-arabic-400-normal.woff2", url2: FS + "reem-kufi@5/files/reem-kufi-arabic-wght-normal.woff2" },
 ];
 
+// خطوط مغربية تُضاف يدويًا: ضع ملفات الخطوط في مجلد fonts-extra/ بجانب هذا
+// السكربت وسيُضمَّن أي ملف woff2 / ttf / otf تلقائيًا في التطبيق.
+//   AALMAGHRIBI.ttf            -> المصحف المحمدي الرقمي
+//   Almaghribi-Warsh-Quran.otf -> مؤسسة محمد السادس لنشر المصحف الشريف
+const EXTRA_DIR = path.join(ROOT, "fonts-extra");
+function localExtraFonts() {
+  if (!fs.existsSync(EXTRA_DIR)) return [];
+  const known = [
+    [/aalmaghribi/i, "AALMAGHRIBI — المصحف المحمدي الرقمي (خط مغربي)"],
+    [/(almaghribi|warsh-quran)/i, "المغربي ورش قرآن — مؤسسة محمد السادس (خط مغربي)"],
+  ];
+  return fs.readdirSync(EXTRA_DIR).filter((f) => /\.(woff2|ttf|otf)$/i.test(f)).map((f) => {
+    const hit = known.find(([re]) => re.test(f));
+    return { file: f, name: hit ? hit[1] : f.replace(/\.[^.]+$/, "") };
+  });
+}
+
 async function buildFonts() {
-  const list = [{ id: "warsh", name: "الخط المغربي (ورش، مجمع الملك فهد)", file: "warsh.woff2" }];
+  const list = [{ id: "warsh", name: "KFGQPC Warsh — المغربي، مجمع الملك فهد (الافتراضي)", file: "warsh.woff2" }];
   fs.writeFileSync(path.join(WWW, "fonts", "warsh.woff2"), await loadFont());
+  for (const lf of localExtraFonts()) {
+    fs.copyFileSync(path.join(EXTRA_DIR, lf.file), path.join(WWW, "fonts", lf.file));
+    list.push({ id: "x-" + lf.file.toLowerCase().replace(/\.[^.]+$/, "").replace(/[^a-z0-9]+/g, "-"), name: lf.name, file: lf.file });
+  }
   for (const f of EXTRA_FONTS) {
     try {
       let buf = null;
